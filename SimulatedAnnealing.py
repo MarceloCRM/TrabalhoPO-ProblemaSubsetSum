@@ -34,10 +34,22 @@ def getDifBits(mAtual, mProxima):
     return diferenca
 
 def geraVizinhoAleatorio(mAtual, conjunto, alvo, temperatura):
-    retSubconjunto, retSoma, retObjetivo = geraEstadoAleatorio(conjunto, alvo)
-    while getDifBits(mAtual, retSubconjunto) > temperatura:
-      retSubconjunto, retSoma, retObjetivo = geraEstadoAleatorio(conjunto, alvo)
-    return retSubconjunto, retSoma, retObjetivo
+    mudar = []
+    for i in range(0, temperatura):
+        mudar.append(random.randint(0, len(mAtual) - 1))
+    mudar = list(set(mudar))
+    mudar.sort()
+    retSubconjunto = [] 
+    for i in range(0, len(mAtual)): 
+        if i in mudar:
+            retSubconjunto.append('1' if mAtual[i] == '0' else '0')
+        else:
+            retSubconjunto.append(mAtual[i])    
+    
+    retSubconjunto_str = "".join(retSubconjunto)
+    retSoma = getSoma(conjunto, retSubconjunto_str)
+    retObjetivo = getObjetivo(conjunto, retSubconjunto_str, alvo)
+    return retSubconjunto_str, retSoma, retObjetivo
 
 def geraAgenda(tamanho):
   T = []
@@ -68,4 +80,34 @@ def simulatedAnnealing(conjunto, alvo, tamanhoAgenda):
     valores_subconjunto = [conjunto[i] for i in range(len(mMelhor)) if mMelhor[i] == '1']
     return valores_subconjunto, sMelhor
 
-print(simulatedAnnealing([3, 7, 8, 12, 15, 18], 26, 100))
+import csv
+import ast
+
+def print_progress_bar(iteration, total, prefix='', suffix='', decimals=1, length=50, fill='█', printEnd="\r"):
+    percent = ("{0:." + str(decimals) + "f}").format(100 * (iteration / float(total)))
+    filledLength = int(length * iteration // total)
+    bar = fill * filledLength + '-' * (length - filledLength)
+    print(f'\r{prefix} |{bar}| {percent}% {suffix}', end=printEnd)
+    if iteration == total: 
+        print()
+
+with open('tabela.csv', mode='r', encoding='utf-8') as arquivo_csv:
+    linhas = [linha.strip() for linha in arquivo_csv if linha.strip()]
+
+total_linhas = len(linhas)
+
+with open("simulatedAnnealing.txt", "w", encoding="utf-8") as arquivo_saida:
+    print_progress_bar(0, total_linhas, prefix='Progresso:', suffix='Completo', length=50)
+    for i, linha in enumerate(linhas):
+        primeira_virgula = linha.find(',')
+        target_str = linha[:primeira_virgula]
+        conjunto_str = linha[primeira_virgula+1:]
+
+        target = int(target_str)
+        conjunto = ast.literal_eval(conjunto_str)
+
+        subconjunto_resposta, soma_resultado = simulatedAnnealing(conjunto, target, 5000)
+        arquivo_saida.write(f"{soma_resultado}, {subconjunto_resposta}\n")
+        print_progress_bar(i + 1, total_linhas, prefix='Progresso:', suffix='Completo', length=50)
+
+print("\nProcessamento concluído. Verifique o arquivo 'simulatedAnnealing.txt'.")
